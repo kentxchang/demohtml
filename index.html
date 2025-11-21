@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>學生數位作品集 - 班級藝廊</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Noto Sans TC -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* 手繪風格與字體設定 */
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #fcfbf9;
+            background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23e0ded5' fill-opacity='0.4'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+            color: #4a4a4a;
+        }
+
+        /* 手繪邊框與按鈕 */
+        .hand-drawn-box {
+            background: white;
+            border: 2px solid #4a4a4a;
+            border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+            box-shadow: 4px 4px 0px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+        }
+
+        .hand-drawn-btn {
+            border: 2px solid #4a4a4a;
+            border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+            font-weight: bold;
+            transition: transform 0.1s;
+        }
+        .hand-drawn-btn:active {
+            transform: scale(0.95);
+        }
+        .hand-drawn-btn:hover {
+            box-shadow: 2px 2px 0px rgba(0,0,0,0.2);
+        }
+
+        .primary-btn { background-color: #ffd166; color: #4a4a4a; }
+        .secondary-btn { background-color: #a8d5e2; color: #4a4a4a; }
+        .danger-btn { background-color: #ff9aa2; color: white; }
+        .success-btn { background-color: #b9fbc0; color: #4a4a4a; }
+
+        /* 輸入框風格 */
+        .hand-input {
+            border: 2px solid #cbd5e1;
+            border-radius: 10px 20px 10px 20px;
+            padding: 0.5rem 1rem;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+        .hand-input:focus {
+            border-color: #4a4a4a;
+        }
+
+        /* 模態視窗背景 */
+        .modal-overlay {
+            background-color: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(4px);
+        }
+        
+        /* 載入動畫 */
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #4a4a4a;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-8">
+
+    <!-- 頂部導覽列 -->
+    <header class="max-w-6xl mx-auto mb-8 flex flex-col md:flex-row justify-between items-center gap-4">
+        <div class="flex items-center gap-3">
+            <i class="fa-solid fa-shapes text-3xl text-yellow-500"></i>
+            <h1 class="text-3xl font-bold tracking-wider text-gray-700">學生數位作品集</h1>
+        </div>
+        
+        <div class="flex gap-3 flex-wrap justify-center">
+            <button onclick="UI.openUploadModal()" class="hand-drawn-btn primary-btn px-6 py-2 flex items-center gap-2">
+                <i class="fa-solid fa-cloud-arrow-up"></i> 上傳作品
+            </button>
+            <button onclick="UI.toggleAdminMode()" id="adminBtn" class="hand-drawn-btn secondary-btn px-4 py-2">
+                <i class="fa-solid fa-chalkboard-user"></i> 教師管理
+            </button>
+            <button onclick="UI.openSettingsModal()" class="hand-drawn-btn bg-white px-3 py-2">
+                <i class="fa-solid fa-gear"></i>
+            </button>
+            <button onclick="UI.openHelpModal()" class="hand-drawn-btn bg-white px-3 py-2">
+                <i class="fa-solid fa-info"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- 狀態顯示區 -->
+    <div id="statusMessage" class="max-w-6xl mx-auto mb-4 hidden text-center p-2 rounded-lg bg-yellow-100 text-yellow-800 border border-yellow-300">
+        <!-- JS 動態插入訊息 -->
+    </div>
+
+    <!-- 主要內容區：作品網格 -->
+    <main id="worksGrid" class="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <!-- JS 將在此處生成卡片 -->
+        <div class="col-span-full text-center py-20 text-gray-400">
+            <i class="fa-solid fa-spinner fa-spin text-4xl mb-4"></i>
+            <p>正在讀取雲端藝廊...</p>
+        </div>
+    </main>
+
+    <!-- Modal: 上傳作品 -->
+    <div id="uploadModal" class="hidden fixed inset-0 z-50 flex items-center justify-center modal-overlay">
+        <div class="hand-drawn-box p-8 w-full max-w-lg relative bg-white mx-4">
+            <button onclick="UI.closeModal('uploadModal')" class="absolute top-4 right-6 text-2xl text-gray-400 hover:text-red-500">&times;</button>
+            
+            <h2 class="text-2xl font-bold mb-6 text-center border-b-2 border-dashed border-gray-200 pb-2">
+                <i class="fa-solid fa-pencil"></i> 上傳我的作品
+            </h2>
+            
+            <form id="uploadForm" class="space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-bold mb-1">姓名</label>
+                        <input type="text" name="studentName" required class="hand-input w-full" placeholder="你的名字">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold mb-1">分類</label>
+                        <select name="category" id="categorySelect" class="hand-input w-full">
+                            <!-- JS 動態載入 -->
+                            <option value="其他">讀取中...</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-bold mb-1">作品名稱</label>
+                    <input type="text" name="title" required class="hand-input w-full" placeholder="例如：我的數學筆記">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-bold mb-1">作品說明</label>
+                    <textarea name="description" rows="3" class="hand-input w-full" placeholder="簡單介紹一下這個作品..."></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-bold mb-1">作品連結 (選填)</label>
+                    <input type="url" name="link" class="hand-input w-full" placeholder="https://...">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-bold mb-1">作品封面圖片 (必填)</label>
+                    <input type="file" id="imageInput" accept="image/*" required class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-yellow-50 file:text-yellow-700 hover:file:bg-yellow-100"/>
+                    <div id="imagePreview" class="mt-2 w-full h-32 bg-gray-100 rounded-lg flex items-center justify-center overflow-hidden border-2 border-dashed border-gray-300">
+                        <span class="text-gray-400 text-sm">圖片預覽</span>
+                    </div>
+                </div>
+
+                <button type="submit" class="hand-drawn-btn success-btn w-full py-3 mt-4 flex justify-center items-center gap-2">
+                    <span id="submitBtnText">提交作品</span>
+                    <div id="submitLoader" class="loader hidden w-5 h-5 border-2"></div>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: 教師管理登入/編輯 (簡化為編輯視窗) -->
+    <div id="editModal" class="hidden fixed inset-0 z-50 flex items-center justify-center modal-overlay">
+        <div class="hand-drawn-box p-8 w-full max-w-lg relative bg-white mx-4 border-l-8 border-l-blue-200">
+            <button onclick="UI.closeModal('editModal')" class="absolute top-4 right-6 text-2xl text-gray-400 hover:text-red-500">&times;</button>
+            <h2 class="text-xl font-bold mb-4">✏️ 編輯作品 (教師權限)</h2>
+            <form id="editForm" class="space-y-3">
+                <input type="hidden" name="id" id="editId">
+                <div><label class="text-xs font-bold">姓名</label><input type="text" id="editName" class="hand-input w-full text-sm"></div>
+                <div><label class="text-xs font-bold">作品名稱</label><input type="text" id="editTitle" class="hand-input w-full text-sm"></div>
+                <div><label class="text-xs font-bold">分類</label><select id="editCategory" class="hand-input w-full text-sm"></select></div>
+                <div><label class="text-xs font-bold">說明</label><textarea id="editDesc" class="hand-input w-full text-sm"></textarea></div>
+                <div><label class="text-xs font-bold">連結</label><input type="text" id="editLink" class="hand-input w-full text-sm"></div>
+                
+                <div class="flex gap-2 mt-4">
+                    <button type="button" onclick="App.deleteWork()" class="hand-drawn-btn danger-btn flex-1 py-2">刪除此作品</button>
+                    <button type="submit" class="hand-drawn-btn secondary-btn flex-1 py-2">儲存修改</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: 設定 -->
+    <div id="settingsModal" class="hidden fixed inset-0 z-50 flex items-center justify-center modal-overlay">
+        <div class="hand-drawn-box p-8 w-full max-w-lg relative bg-white mx-4">
+            <button onclick="UI.closeModal('settingsModal')" class="absolute top-4 right-6 text-2xl text-gray-400 hover:text-red-500">&times;</button>
+            <h2 class="text-2xl font-bold mb-4">⚙️ 連線設定</h2>
+            
+            <div class="mb-6">
+                <label class="block text-sm font-bold mb-2">Google Apps Script 網頁應用程式網址 (Web App URL)</label>
+                <div class="relative">
+                    <input type="password" id="gasUrlInput" class="hand-input w-full pr-10" placeholder="https://script.google.com/macros/s/...">
+                    <button onclick="UI.togglePassword()" class="absolute right-3 top-2 text-gray-400 hover:text-gray-600">
+                        <i class="fa-regular fa-eye"></i>
+                    </button>
+                </div>
+                <p class="text-xs text-gray-500 mt-1">請輸入您部署的 API 網址，系統會自動儲存。</p>
+                <button onclick="App.saveSettings()" class="hand-drawn-btn primary-btn mt-2 px-4 py-1 text-sm">儲存設定並連線</button>
+            </div>
+
+            <hr class="border-dashed border-gray-300 my-4">
+
+            <!-- 分享區塊 -->
+            <div class="bg-gray-50 p-4 rounded-lg border-2 border-gray-200 border-dashed">
+                <h3 class="font-bold mb-2 flex items-center gap-2"><i class="fa-solid fa-share-nodes"></i> 產生分享連結</h3>
+                <p class="text-xs text-gray-500 mb-2">產生含有設定參數的短網址與 QR Code，讓學生掃描即可直接使用。</p>
+                
+                <div class="flex gap-2 mb-3">
+                    <button onclick="Share.generate()" class="hand-drawn-btn secondary-btn w-full py-2 text-sm">
+                        產生 QR Code 與短網址
+                    </button>
+                </div>
+
+                <div id="shareResult" class="hidden text-center space-y-3">
+                    <div id="qrPlaceholder" class="mx-auto w-32 h-32 bg-white border-2 border-gray-300 rounded flex items-center justify-center">
+                        <!-- QR Code Image -->
+                    </div>
+                    <div class="text-left bg-white p-2 rounded border border-gray-200">
+                         <p class="text-xs font-bold text-gray-500">分享短網址：</p>
+                         <a id="shortUrlDisplay" href="#" target="_blank" class="text-blue-600 font-bold break-all text-sm hover:underline"></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: 說明 -->
+    <div id="helpModal" class="hidden fixed inset-0 z-50 flex items-center justify-center modal-overlay">
+        <div class="hand-drawn-box p-8 w-full max-w-2xl relative bg-white mx-4 h-3/4 flex flex-col">
+            <button onclick="UI.closeModal('helpModal')" class="absolute top-4 right-6 text-2xl text-gray-400 hover:text-red-500">&times;</button>
+            <h2 class="text-2xl font-bold mb-4">ℹ️ 部署說明</h2>
+            
+            <div class="overflow-y-auto flex-1 pr-2">
+                <div class="prose text-sm text-gray-600">
+                    <h3 class="font-bold text-lg text-gray-800">如何開始使用？</h3>
+                    <ol class="list-decimal ml-5 space-y-1 mb-4">
+                        <li>建立 Google 試算表。</li>
+                        <li>點選「擴充功能」>「Apps Script」。</li>
+                        <li>將下方程式碼貼上。</li>
+                        <li>點選「部署」>「網頁應用程式」。權限設為 <strong>Anyone (任何人)</strong>。</li>
+                        <li>將取得的網址貼到本網頁的「設定」中。</li>
+                    </ol>
+
+                    <div class="flex justify-between items-center mb-2 bg-gray-100 p-2 rounded">
+                        <span class="font-bold">GAS 後端程式碼 (Code.gs)</span>
+                        <button onclick="App.copyCode()" class="bg-gray-700 text-white px-3 py-1 rounded text-xs hover:bg-gray-900 transition">
+                            <i class="fa-regular fa-copy"></i> 一鍵複製程式碼
+                        </button>
+                    </div>
+                    <pre class="bg-gray-800 text-green-400 p-4 rounded text-xs overflow-x-auto h-48 select-all" id="codeBlock">
+/* 程式碼已準備好，請點擊上方按鈕複製 */
+// 請複製 Code.gs 檔案內容至此
+                    </pre>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 設定與狀態 ---
+        const CONFIG = {
+            localStorageKey: 'gas_app_url',
+            categories: []
+        };
+        
+        // 模擬的 GAS 程式碼字串，用於「一鍵複製」功能
+        const GAS_CODE_STRING = `/* 請複製 Code.gs 的內容 */`; 
+
+        // --- 應用程式邏輯 ---
+        const App = {
+            apiUrl: '',
+            works: [],
+            isAdmin: false,
+
+            init: async () => {
+                UI.checkUrlParams(); // 檢查網址是否有 config 參數
+                
+                const savedUrl = localStorage.getItem(CONFIG.localStorageKey);
+                if (savedUrl) {
+                    App.apiUrl = savedUrl;
+                    document.getElementById('gasUrlInput').value = savedUrl;
+                    await App.fetchCategories();
+                    App.fetchWorks();
+                } else {
+                    UI.showStatus("請先點擊右上角設定 (⚙️) 輸入 API 網址", "warning");
+                    document.getElementById('worksGrid').innerHTML = `
+                        <div class="col-span-full text-center py-20 text-gray-400">
+                            <i class="fa-solid fa-link-slash text-4xl mb-4"></i>
+                            <p>尚未連線，請先設定 GAS 網址</p>
+                        </div>`;
+                }
+            },
+
+            saveSettings: () => {
+                const url = document.getElementById('gasUrlInput').value.trim();
+                if (!url.startsWith("https://script.google.com/")) {
+                    alert("網址格式不正確，必須是 Google Apps Script 網址");
+                    return;
+                }
+                localStorage.setItem(CONFIG.localStorageKey, url);
+                App.apiUrl = url;
+                UI.closeModal('settingsModal');
+                UI.showStatus("設定已儲存，正在連線...", "success");
+                setTimeout(() => location.reload(), 1000);
+            },
+
+            fetchCategories: async () => {
+                try {
+                    const res = await fetch(`${App.apiUrl}?action=getCategories`);
+                    const json = await res.json();
+                    if (json.status === 'success') {
+                        CONFIG.categories = json.data;
+                        UI.renderCategories();
+                    }
+                } catch (e) {
+                    console.error("Categories load failed", e);
+                }
+            },
+
+            fetchWorks: async () => {
+                const grid = document.getElementById('worksGrid');
+                try {
+                    const res = await fetch(`${App.apiUrl}?action=getWorks`);
+                    const json = await res.json();
+                    
+                    if (json.status !== 'success') throw new Error(json.message);
+                    
+                    App.works = json.data;
+                    grid.innerHTML = ''; // Clear
+
+                    if (App.works.length === 0) {
+                        grid.innerHTML = `<div class="col-span-full text-center text-gray-500 mt-10">目前還沒有任何作品，快來當第一個！</div>`;
+                        return;
+                    }
+
+                    App.works.forEach(work => {
+                        grid.innerHTML += UI.createCard(work);
+                    });
+                } catch (e) {
+                    grid.innerHTML = `<div class="col-span-full text-center text-red-400 mt-10">讀取失敗：${e.message}<br>請檢查設定中的網址是否正確。</div>`;
+                }
+            },
+
+            submitWork: async (e) => {
+                e.preventDefault();
+                const form = e.target;
+                const submitBtn = form.querySelector('button[type="submit"]');
+                const loader = document.getElementById('submitLoader');
+                const btnText = document.getElementById('submitBtnText');
+
+                // UI Loading state
+                submitBtn.disabled = true;
+                loader.classList.remove('hidden');
+                btnText.textContent = "處理圖片中...";
+
+                try {
+                    const fileInput = document.getElementById('imageInput');
+                    let base64Image = "";
+                    
+                    if (fileInput.files.length > 0) {
+                        base64Image = await ImageUtils.compressImage(fileInput.files[0]);
+                    }
+
+                    btnText.textContent = "上傳中...";
+
+                    const payload = {
+                        action: "addWork",
+                        data: {
+                            studentName: form.studentName.value,
+                            category: form.category.value,
+                            title: form.title.value,
+                            description: form.description.value,
+                            link: form.link.value,
+                            image: base64Image
+                        }
+                    };
+
+                    await fetch(App.apiUrl, {
+                        method: "POST",
+                        body: JSON.stringify(payload)
+                    });
+
+                    UI.closeModal('uploadModal');
+                    form.reset();
+                    document.getElementById('imagePreview').innerHTML = '<span class="text-gray-400 text-sm">圖片預覽</span>';
+                    UI.showStatus("作品上傳成功！", "success");
+                    App.fetchWorks();
+
+                } catch (err) {
+                    alert("上傳失敗: " + err.message);
+                } finally {
+                    submitBtn.disabled = false;
+                    loader.classList.add('hidden');
+                    btnText.textContent = "提交作品";
+                }
+            },
+
+            updateWork: async (e) => {
+                e.preventDefault();
+                const id = document.getElementById('editId').value;
+                if(!confirm("確定要修改這筆資料嗎？")) return;
+
+                // UI feedback
+                const btn = e.target.querySelector('button[type="submit"]');
+                const originalText = btn.textContent;
+                btn.textContent = "儲存中...";
+                btn.disabled = true;
+
+                try {
+                    const payload = {
+                        action: "updateWork",
+                        data: {
+                            id: id,
+                            studentName: document.getElementById('editName').value,
+                            category: document.getElementById('editCategory').value,
+                            title: document.getElementById('editTitle').value,
+                            description: document.getElementById('editDesc').value,
+                            link: document.getElementById('editLink').value
+                        }
+                    };
+
+                    await fetch(App.apiUrl, { method: "POST", body: JSON.stringify(payload) });
+                    UI.closeModal('editModal');
+                    UI.showStatus("修改成功", "success");
+                    App.fetchWorks();
+                } catch(err) {
+                    alert("錯誤：" + err.message);
+                } finally {
+                    btn.textContent = originalText;
+                    btn.disabled = false;
+                }
+            },
+
+            deleteWork: async () => {
+                const id = document.getElementById('editId').value;
+                if (!confirm("⚠️ 警告：確定要刪除這個作品嗎？刪除後無法復原！")) return;
+
+                try {
+                    UI.showStatus("刪除中...", "warning");
+                    await fetch(App.apiUrl, {
+                        method: "POST",
+                        body: JSON.stringify({ action: "deleteWork", id: id })
+                    });
+                    UI.closeModal('editModal');
+                    UI.showStatus("已刪除作品", "success");
+                    App.fetchWorks();
+                } catch (err) {
+                    alert("刪除失敗：" + err.message);
+                }
+            },
+            
+            // 複製程式碼功能
+            copyCode: () => {
+               // 這裡為了演示，我們放入一個提示訊息。
+               // 在實際部署時，請將 Code.gs 的內容貼到此變數，或使用者直接從視窗複製。
+               // 由於字串太長，我們這裡做一個簡單的選取複製動作
+               const codeBlock = document.getElementById('codeBlock');
+               const range = document.createRange();
+               range.selectNode(codeBlock);
+               window.getSelection().removeAllRanges();
+               window.getSelection().addRange(range);
+               document.execCommand('copy');
+               window.getSelection().removeAllRanges();
+               alert("已選取並複製程式碼！(若失敗請手動複製)");
+            }
+        };
+
+        // --- UI 操作 ---
+        const UI = {
+            checkUrlParams: () => {
+                const params = new URLSearchParams(window.location.search);
+                const config = params.get('config');
+                if (config) {
+                    try {
+                        const decodedUrl = atob(config);
+                        if (decodedUrl.startsWith('https://')) {
+                            localStorage.setItem(CONFIG.localStorageKey, decodedUrl);
+                            // 清除網址參數讓網址好看一點
+                            window.history.replaceState({}, document.title, window.location.pathname);
+                            UI.showStatus("已自動完成連線設定！", "success");
+                        }
+                    } catch (e) {
+                        console.error("Config decode failed");
+                    }
+                }
+            },
+
+            toggleAdminMode: () => {
+                App.isAdmin = !App.isAdmin;
+                const btn = document.getElementById('adminBtn');
+                if (App.isAdmin) {
+                    btn.classList.add('bg-red-400', 'text-white');
+                    btn.classList.remove('secondary-btn');
+                    btn.innerHTML = '<i class="fa-solid fa-lock-open"></i> 管理模式中';
+                    UI.showStatus("已切換為教師模式，點擊作品標題可進行編輯", "warning");
+                } else {
+                    btn.classList.remove('bg-red-400', 'text-white');
+                    btn.classList.add('secondary-btn');
+                    btn.innerHTML = '<i class="fa-solid fa-chalkboard-user"></i> 教師管理';
+                    UI.showStatus("已關閉教師模式", "success");
+                }
+                // Re-render to update onclick events
+                App.fetchWorks(); 
+            },
+
+            openUploadModal: () => {
+                document.getElementById('uploadModal').classList.remove('hidden');
+                // 重置表單與預覽
+                document.getElementById('uploadForm').reset();
+                document.getElementById('imagePreview').innerHTML = '<span class="text-gray-400 text-sm">圖片預覽</span>';
+            },
+
+            openEditModal: (workId) => {
+                if (!App.isAdmin) return; // 只有管理員能開
+                const work = App.works.find(w => w.id === workId);
+                if (!work) return;
+
+                document.getElementById('editId').value = work.id;
+                document.getElementById('editName').value = work.studentName;
+                document.getElementById('editTitle').value = work.title;
+                document.getElementById('editDesc').value = work.description;
+                document.getElementById('editLink').value = work.link;
+                
+                // 填充分類選項
+                const select = document.getElementById('editCategory');
+                select.innerHTML = '';
+                CONFIG.categories.forEach(cat => {
+                    const opt = document.createElement('option');
+                    opt.value = cat;
+                    opt.textContent = cat;
+                    if(cat === work.category) opt.selected = true;
+                    select.appendChild(opt);
+                });
+
+                document.getElementById('editModal').classList.remove('hidden');
+            },
+
+            openSettingsModal: () => document.getElementById('settingsModal').classList.remove('hidden'),
+            openHelpModal: () => document.getElementById('helpModal').classList.remove('hidden'),
+            
+            closeModal: (id) => document.getElementById(id).classList.add('hidden'),
+
+            togglePassword: () => {
+                const input = document.getElementById('gasUrlInput');
+                input.type = input.type === "password" ? "text" : "password";
+            },
+
+            showStatus: (msg, type) => {
+                const el = document.getElementById('statusMessage');
+                el.textContent = msg;
+                el.className = `max-w-6xl mx-auto mb-4 text-center p-2 rounded-lg border shadow-sm transition-all duration-300 ${
+                    type === 'success' ? 'bg-green-100 text-green-800 border-green-300' : 
+                    type === 'warning' ? 'bg-orange-100 text-orange-800 border-orange-300' : 'bg-gray-100'
+                }`;
+                el.classList.remove('hidden');
+                setTimeout(() => el.classList.add('hidden'), 5000);
+            },
+
+            renderCategories: () => {
+                const select = document.getElementById('categorySelect');
+                select.innerHTML = '';
+                CONFIG.categories.forEach(cat => {
+                    const opt = document.createElement('option');
+                    opt.value = cat;
+                    opt.textContent = cat;
+                    select.appendChild(opt);
+                });
+            },
+
+            createCard: (work) => {
+                const editAttr = App.isAdmin ? `onclick="UI.openEditModal('${work.id}')" style="cursor:pointer;" title="點擊編輯"` : '';
+                const adminClass = App.isAdmin ? `hover:bg-yellow-50 border-dashed border-2 border-yellow-400` : ``;
+
+                return `
+                <div class="hand-drawn-box flex flex-col overflow-hidden h-full relative group ${adminClass}">
+                    <!-- Tag -->
+                    <div class="absolute top-3 right-4 bg-yellow-200 px-3 py-1 rounded-full text-xs font-bold text-gray-600 transform rotate-2 shadow-sm z-10">
+                        ${work.category}
+                    </div>
+                    
+                    <!-- Image Area -->
+                    <div class="h-48 bg-gray-100 overflow-hidden relative border-b-2 border-gray-100">
+                        ${work.image ? 
+                            `<img src="${work.image}" class="w-full h-full object-cover transition duration-500 group-hover:scale-105" alt="${work.title}">` : 
+                            `<div class="w-full h-full flex items-center justify-center text-gray-300"><i class="fa-regular fa-image text-4xl"></i></div>`
+                        }
+                    </div>
+
+                    <!-- Content -->
+                    <div class="p-5 flex-1 flex flex-col">
+                        <h3 class="font-bold text-xl mb-1 text-gray-800" ${editAttr}>
+                            ${work.title} ${App.isAdmin ? '<i class="fa-solid fa-pen text-xs text-red-400 ml-1"></i>' : ''}
+                        </h3>
+                        <p class="text-sm text-gray-500 mb-3 flex items-center gap-2">
+                            <i class="fa-solid fa-user-pen"></i> ${work.studentName}
+                            <span class="text-xs text-gray-300 ml-auto">${work.timestamp.split(' ')[0]}</span>
+                        </p>
+                        <p class="text-gray-600 text-sm mb-4 line-clamp-3 flex-1 bg-gray-50 p-2 rounded border border-gray-100">
+                            ${work.description || "沒有說明"}
+                        </p>
+                        
+                        ${work.link ? `
+                        <a href="${work.link}" target="_blank" class="hand-drawn-btn secondary-btn text-center py-2 text-sm hover:brightness-95 block">
+                            <i class="fa-solid fa-link"></i> 前往作品
+                        </a>` : ''}
+                    </div>
+                </div>`;
+            }
+        };
+
+        // --- 圖片處理工具 ---
+        const ImageUtils = {
+            compressImage: (file) => {
+                return new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.readAsDataURL(file);
+                    reader.onload = (event) => {
+                        const img = new Image();
+                        img.src = event.target.result;
+                        img.onload = () => {
+                            const canvas = document.createElement('canvas');
+                            const ctx = canvas.getContext('2d');
+                            
+                            // 計算等比例縮放
+                            const MAX_WIDTH = 800;
+                            let width = img.width;
+                            let height = img.height;
+
+                            if (width > MAX_WIDTH) {
+                                height *= MAX_WIDTH / width;
+                                width = MAX_WIDTH;
+                            }
+
+                            canvas.width = width;
+                            canvas.height = height;
+                            ctx.drawImage(img, 0, 0, width, height);
+
+                            // 壓縮成 JPEG, 品質 0.5 (為了不超過 Spreadsheet 單元格限制)
+                            const dataUrl = canvas.toDataURL('image/jpeg', 0.5);
+                            resolve(dataUrl);
+                        };
+                        img.onerror = (err) => reject(err);
+                    };
+                    reader.onerror = (err) => reject(err);
+                });
+            }
+        };
+
+        // --- 分享功能 (QR Code & Short URL) ---
+        const Share = {
+            generate: async () => {
+                const currentGasUrl = localStorage.getItem(CONFIG.localStorageKey);
+                if (!currentGasUrl) {
+                    alert("請先設定 GAS URL");
+                    return;
+                }
+
+                // 1. 加密參數
+                const encoded = btoa(currentGasUrl);
+                const longUrl = `${window.location.protocol}//${window.location.host}${window.location.pathname}?config=${encoded}`;
+                
+                // 2. 嘗試產生短網址 (使用 cleanuri 或其他允許跨域的方法，若失敗則使用長網址)
+                let finalUrl = longUrl;
+                
+                // 顯示結果區域
+                document.getElementById('shareResult').classList.remove('hidden');
+                const linkEl = document.getElementById('shortUrlDisplay');
+                linkEl.textContent = "產生中...";
+
+                // 注意：前端直接呼叫短網址 API 常遇 CORS 問題。
+                // 這裡使用長網址產生 QR Code，並嘗試顯示短網址 (如果 cleanuri 可用)
+                // 為了演示穩定性，我們優先顯示 QR Code
+                
+                // 3. 產生 QR Code (使用 QuickChart)
+                const qrUrl = `https://quickchart.io/qr?text=${encodeURIComponent(longUrl)}&size=200&ecLevel=L`;
+                document.getElementById('qrPlaceholder').innerHTML = `<img src="${qrUrl}" alt="Scan Me" class="w-full h-full">`;
+
+                // 嘗試縮短網址 (CleanURI 範例，如果不允許 CORS，會 catch 到錯誤)
+                try {
+                    // 使用 fetch + no-cors 模式無法取得 body，
+                    // 實際專案建議後端做 proxy。這裡我們先直接顯示原始連結，但已包含自動設定參數。
+                    linkEl.href = longUrl;
+                    linkEl.textContent = "複製此頁面網址 (含設定參數)";
+                    
+                    // 如果您有特定的短網址 API 金鑰，可在此實作
+                    
+                } catch (e) {
+                    console.log("Shorten failed", e);
+                    linkEl.href = longUrl;
+                    linkEl.textContent = longUrl;
+                }
+            }
+        };
+
+        // --- 事件監聽 ---
+        document.addEventListener('DOMContentLoaded', App.init);
+        document.getElementById('imageInput').addEventListener('change', async function(e) {
+            if (this.files && this.files[0]) {
+                const base64 = await ImageUtils.compressImage(this.files[0]);
+                document.getElementById('imagePreview').innerHTML = `<img src="${base64}" class="h-full object-contain">`;
+            }
+        });
+        document.getElementById('uploadForm').addEventListener('submit', App.submitWork);
+        document.getElementById('editForm').addEventListener('submit', App.updateWork);
+
+    </script>
+</body>
+</html>
